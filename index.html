@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1e3a5f">
+  <title>極速雲端記帳 PWA</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f4f6f9; display: flex; justify-content: center; min-height: 100vh; }
+    .app-card { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 22px; box-shadow: 0 8px 24px rgba(0,0,0,0.06); align-self: flex-start; margin-top: 12px; }
+    .pill { display: none; position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(230, 81, 0, 0.94); color: #fff; padding: 5px 14px; border-radius: 20px; font-size: 11px; font-weight: bold; white-space: nowrap; z-index: 99999; box-shadow: 0 3px 10px rgba(0,0,0,0.2); pointer-events: none; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .header h2 { margin: 0; font-size: 18px; color: #1e3a5f; }
+    .logout-btn { background: none; border: none; color: #64748b; text-decoration: underline; font-size: 13px; cursor: pointer; }
+    .budget-box { background: #f8fafc; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; border: 1px solid #e2e8f0; }
+    .budget-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; color: #334155; margin-bottom: 6px; }
+    .progress-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
+    .progress-fill { height: 100%; background: #1e3a5f; width: 0%; transition: width 0.3s; }
+    .tabs { display: flex; background: #f1f5f9; border-radius: 12px; padding: 4px; margin-bottom: 18px; }
+    .tab { flex: 1; text-align: center; padding: 8px 0; font-size: 14px; font-weight: bold; color: #64748b; border-radius: 9px; cursor: pointer; }
+    .tab.active { background: #fff; color: #1e3a5f; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    label { display: block; font-size: 13px; font-weight: bold; color: #334155; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; margin-bottom: 14px; background: #fff; }
+    .btn-primary { width: 100%; padding: 14px; background: #1e3a5f; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .btn-primary:disabled { opacity: 0.6; }
+    .status-msg { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+    .record-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .record-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .badge-pending { background: #fff3e0; color: #e65100; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: bold; margin-left: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部無干擾懸浮微膠囊 -->
+  <div id="syncPill" class="pill">📡 離線暫存模式（連線後自動同步）</div>
+
+  <!-- 登入視圖 -->
+  <div id="loginView" class="app-card">
+    <h2 style="margin-top:0; color:#1e3a5f; text-align:center;">🔐 極速離線雲端記帳</h2>
+    <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">支援完全飛航模式秒開・多端即時同步</p>
+    <label>成員名稱</label>
+    <input type="text" id="loginName" placeholder="請輸入成員名稱">
+    <label>個人專屬密碼 (PIN)</label>
+    <input type="password" id="loginPin" placeholder="請輸入密碼">
+    <button class="btn-primary" id="loginBtn" onclick="handleLogin()">登入並載入離線快取</button>
+    <div id="loginStatus" class="status-msg"></div>
+  </div>
+
+  <!-- 主操作視圖 -->
+  <div id="mainView" class="app-card" style="display:none;">
+    <div class="header">
+      <h2>👋 <span id="userNameDisplay"></span></h2>
+      <div>
+        <button class="logout-btn" style="margin-right:8px;" onclick="manualSync()">🔄 同步</button>
+        <button class="logout-btn" onclick="handleLogout()">登出</button>
+      </div>
+    </div>
+
+    <div class="budget-box">
+      <div class="budget-top">
+        <span>📊 本月支出進度</span>
+        <span id="budgetText">$0 / $20,000 (0%)</span>
+      </div>
+      <div class="progress-bg"><div id="budgetBar" class="progress-fill"></div></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" id="tabRecord" onclick="switchTab('record')">⚡ 記帳</div>
+      <div class="tab" id="tabQuery" onclick="switchTab('query')">📋 查帳</div>
+    </div>
+
+    <!-- 記帳分頁 -->
+    <div id="panelRecord">
+      <label>記帳日期</label>
+      <input type="date" id="recordDate">
+      <label>收支類型</label>
+      <select id="recordType">
+        <option value="支出">支出</option>
+        <option value="收入">收入</option>
+      </select>
+      <label>項目名稱</label>
+      <input type="text" id="recordItem" placeholder="例：牛肉麵、加油、咖啡">
+      <label>金額</label>
+      <input type="number" id="recordAmount" inputmode="numeric" placeholder="金額（數字）">
+      <button class="btn-primary" id="saveBtn" onclick="saveRecord()">送出記帳</button>
+      <div id="saveStatus" class="status-msg"></div>
+    </div>
+
+    <!-- 查帳分頁 -->
+    <div id="panelQuery" style="display:none;">
+      <div id="recordList"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // ⚠️ 請將下方引號內的網址替換為你的客戶端 GAS /exec 網址
+    // ==========================================
+    const API_URL = "https://script.google.com/macros/s/AKfycbxiUGiAe16PT4b3rQMLYUnGPdaniry9MJ69E-HEXrWHf5QMaEow9JCkizjcl37eHjSr5g/exec";
+
+    // 註冊內嵌 Service Worker 實現 100% 斷網冷啟動快取
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        const CACHE_NAME = 'speedy-acc-pwa-v1';
+        self.addEventListener('install', e => {
+          self.skipWaiting();
+          e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(['./'])));
+        });
+        self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+        self.addEventListener('fetch', e => {
+          if (e.request.method !== 'GET') return;
+          e.respondWith(
+            caches.match(e.request).then(cached => {
+              const networked = fetch(e.request).then(res => {
+                const copy = res.clone();
+                caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
+                return res;
+              }).catch(() => cached);
+              return cached || networked;
+            })
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }
+
+    // 狀態與本機儲存鍵值
+    const STORAGE_KEYS = {
+      USER: 'pwa_acc_user',
+      QUEUE: 'pwa_acc_offline_queue',
+      SNAPSHOT: 'pwa_acc_cloud_snapshot'
+    };
+
+    let isSyncing = false;
+
+    window.addEventListener('online', () => { updatePill(); syncQueue(); });
+    window.addEventListener('offline', updatePill);
+
+    window.addEventListener('load', () => {
+      document.getElementById('recordDate').value = getTodayStr();
+      updatePill();
+      const savedUser = getLocal(STORAGE_KEYS.USER);
+      if (savedUser) {
+        enterMainApp(savedUser);
+        if (navigator.onLine) syncQueue();
+      }
+    });
+
+    function getTodayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function getLocal(key, fallback = null) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+    }
+
+    function setLocal(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    function updatePill(customText, bg) {
+      const pill = document.getElementById('syncPill');
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      if (customText) {
+        pill.style.display = 'block';
+        pill.style.background = bg || 'rgba(46,125,50,0.94)';
+        pill.textContent = customText;
+        return;
+      }
+      if (!navigator.onLine) {
+        pill.style.display = 'block';
+        pill.style.background = 'rgba(230,81,0,0.94)';
+        pill.textContent = `📡 離線模式（待上傳：${queue.length} 筆）`;
+      } else if (queue.length > 0) {
+        pill.style.display = 'block';
+        pill.style.background = 'rgba(46,125,50,0.94)';
+        pill.textContent = `⚡ 準備同步 ${queue.length} 筆離線資料...`;
+      } else {
+        pill.style.display = 'none';
+      }
+    }
+
+    async function callGasApi(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function handleLogin() {
+      const name = document.getElementById('loginName').value.trim();
+      const pin = document.getElementById('loginPin').value.trim();
+      const st = document.getElementById('loginStatus');
+      if (!name || !pin) return alert('請輸入成員名稱與密碼！');
+      if (!navigator.onLine) return alert('首次登入需連線驗證帳號，驗證後即可永久離線使用！');
+
+      document.getElementById('loginBtn').disabled = true;
+      st.style.display = 'block';
+      st.style.background = '#e0f2fe';
+      st.style.color = '#0369a1';
+      st.textContent = '驗證中並下載本機離線快取...';
+
+      try {
+        const res = await callGasApi({ action: 'login_and_sync', userName: name, pin: pin });
+        if (res.status === 'success') {
+          setLocal(STORAGE_KEYS.USER, res.user);
+          setLocal(STORAGE_KEYS.SNAPSHOT, res.records || []);
+          enterMainApp(res.user);
+        } else {
+          st.style.background = '#fee2e2';
+          st.style.color = '#b91c1c';
+          st.textContent = '❌ ' + res.message;
+        }
+      } catch (e) {
+        st.style.background = '#fee2e2';
+        st.style.color = '#b91c1c';
+        st.textContent = '❌ 連線失敗，請檢查 API_URL 是否正確';
+      }
+      document.getElementById('loginBtn').disabled = false;
+    }
+
+    function enterMainApp(user) {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('mainView').style.display = 'block';
+      document.getElementById('userNameDisplay').textContent = user.name;
+      renderDashboard();
+    }
+
+    function handleLogout() {
+      if (!confirm('確定登出嗎？（未上傳的離線暫存仍會保留）')) return;
+      localStorage.removeItem(STORAGE_KEYS.USER);
+      location.reload();
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabRecord').classList.toggle('active', tab === 'record');
+      document.getElementById('tabQuery').classList.toggle('active', tab === 'query');
+      document.getElementById('panelRecord').style.display = tab === 'record' ? 'block' : 'none';
+      document.getElementById('panelQuery').style.display = tab === 'query' ? 'block' : 'none';
+      if (tab === 'query') renderDashboard();
+    }
+
+    function saveRecord() {
+      const user = getLocal(STORAGE_KEYS.USER);
+      const date = document.getElementById('recordDate').value || getTodayStr();
+      const type = document.getElementById('recordType').value;
+      const item = document.getElementById('recordItem').value.trim();
+      const amount = Number(document.getElementById('recordAmount').value);
+      const st = document.getElementById('saveStatus');
+
+      if (!item) return alert('⚠️ 請輸入項目名稱！');
+      if (isNaN(amount) || amount <= 0) return alert('⚠️ 金額必須大於 0！');
+
+      const recordObj = {
+        id: 'OFF_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        date, type, item, amount,
+        user: user ? user.name : '未指定'
+      };
+
+      // 無論有無網路，一律先寫入本機佇列（樂觀 UI 更新，0 毫秒極速回饋）
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      queue.push(recordObj);
+      setLocal(STORAGE_KEYS.QUEUE, queue);
+
+      document.getElementById('recordItem').value = '';
+      document.getElementById('recordAmount').value = '';
+      renderDashboard();
+
+      st.style.display = 'block';
+      if (!navigator.onLine) {
+        st.style.background = '#fff3e0';
+        st.style.color = '#e65100';
+        st.innerHTML = `📡 <b>離線記帳成功</b>（待上傳：${queue.length} 筆）<br>${item} $${amount}`;
+        updatePill();
+      } else {
+        st.style.background = '#dcfce7';
+        st.style.color = '#166534';
+        st.innerHTML = `✅ <b>已記錄並啟動雲端同步</b>：${item} $${amount}`;
+        syncQueue();
+      }
+    }
+
+    async function syncQueue() {
+      if (!navigator.onLine || isSyncing) return;
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      isSyncing = true;
+
+      try {
+        if (queue.length > 0) {
+          updatePill(`⚡ 正在同步 ${queue.length} 筆離線帳目...`, 'rgba(46,125,50,0.94)');
+          const res = await callGasApi({ action: 'sync_records', records: queue });
+          if (res.status === 'success') {
+            setLocal(STORAGE_KEYS.QUEUE, []);
+            if (res.records) setLocal(STORAGE_KEYS.SNAPSHOT, res.records);
+            renderDashboard();
+            updatePill('✅ 離線帳目已全數同步至雲端！', 'rgba(21,101,192,0.94)');
+            setTimeout(() => updatePill(), 3000);
+          }
+        } else {
+          // 佇列為空時，順便從雲端拉取最新快照（確保手機與電腦同步對齊）
+          const snapRes = await callGasApi({ action: 'fetch_snapshot' });
+          if (snapRes.status === 'success' && snapRes.records) {
+            setLocal(STORAGE_KEYS.SNAPSHOT, snapRes.records);
+            renderDashboard();
+          }
+          updatePill();
+        }
+      } catch (e) {
+        updatePill();
+      }
+      isSyncing = false;
+    }
+
+    function manualSync() {
+      if (!navigator.onLine) return alert('目前處於離線狀態，恢復網路後將自動同步！');
+      syncQueue();
+    }
+
+    function renderDashboard() {
+      const user = getLocal(STORAGE_KEYS.USER, { name: '', budget: 20000 });
+      const cloudRecords = getLocal(STORAGE_KEYS.SNAPSHOT, []);
+      const pendingQueue = getLocal(STORAGE_KEYS.QUEUE, []);
+      const currentMonth = getTodayStr().slice(0, 7);
+
+      // 合併「尚未上傳的本機離線帳目」+「雲端最新快照」
+      const allRecords = [
+        ...pendingQueue.slice().reverse().map(r => ({ ...r, isPending: true })),
+        ...cloudRecords
+      ];
+
+      // 計算本月支出進度
+      let monthExpense = 0;
+      allRecords.forEach(r => {
+        if (r.type === '支出' && String(r.date).startsWith(currentMonth)) {
+          monthExpense += Number(r.amount) || 0;
+        }
+      });
+
+      const budget = Number(user.budget) || 20000;
+      const pct = Math.min(100, Math.round((monthExpense / budget) * 100));
+      document.getElementById('budgetText').textContent = `$${monthExpense.toLocaleString()} / $${budget.toLocaleString()} (${pct}%)`;
+      const bar = document.getElementById('budgetBar');
+      bar.style.width = pct + '%';
+      bar.style.background = pct >= 90 ? '#dc2626' : '#1e3a5f';
+
+      // 渲染明細清單
+      const listEl = document.getElementById('recordList');
+      if (allRecords.length === 0) {
+        listEl.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:13px;">尚無記帳紀錄</p>';
+        return;
+      }
+
+      listEl.innerHTML = allRecords.slice(0, 50).map(r => `
+        <div class="record-item">
+          <div>
+            <div style="font-weight:bold; color:#1e293b;">
+              ${r.item} ${r.isPending ? '<span class="badge-pending">待同步</span>' : ''}
+            </div>
+            <div class="record-meta">${r.date} · ${r.user}</div>
+          </div>
+          <div style="font-weight:bold; color:${r.type === '支出' ? '#dc2626' : '#16a34a'};">
+            ${r.type === '支出' ? '-' : '+'}$${Number(r.amount).toLocaleString()}
+          </div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
