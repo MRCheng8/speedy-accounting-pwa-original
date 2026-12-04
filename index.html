@@ -104,7 +104,7 @@
     // 註冊內嵌 Service Worker 實現 100% 斷網冷啟動快取
     if ('serviceWorker' in navigator) {
       const swCode = `
-        const CACHE_NAME = 'speedy-acc-pwa-v1';
+        const CACHE_NAME = 'speedy-acc-pwa-v3';
         self.addEventListener('install', e => {
           self.skipWaiting();
           e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(['./'])));
@@ -135,20 +135,58 @@
       SNAPSHOT: 'pwa_acc_cloud_snapshot'
     };
 
-    let isSyncing = false;
+let isSyncing = false;
 
-    window.addEventListener('online', () => { updatePill(); syncQueue(); });
-    window.addEventListener('offline', updatePill);
+function triggerReconnectSync(forceSnapshot = false) {
+  updatePill();
+  const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+  if (!API_URL) return;
 
-    window.addEventListener('load', () => {
-      document.getElementById('recordDate').value = getTodayStr();
-      updatePill();
-      const savedUser = getLocal(STORAGE_KEYS.USER);
-      if (savedUser) {
-        enterMainApp(savedUser);
-        if (navigator.onLine) syncQueue();
-      }
-    });
+  if (navigator.onLine && (queue.length > 0 || forceSnapshot)) {
+    syncQueue();
+  }
+}
+
+window.addEventListener('online', () => {
+  setTimeout(() => triggerReconnectSync(true), 400);
+});
+
+window.addEventListener('offline', () => {
+  updatePill();
+});
+
+window.addEventListener('pageshow', () => {
+  triggerReconnectSync(false);
+});
+
+window.addEventListener('focus', () => {
+  triggerReconnectSync(false);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    triggerReconnectSync(false);
+  }
+});
+
+setInterval(() => {
+  const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+  if (navigator.onLine && queue.length > 0 && !isSyncing) {
+    syncQueue();
+  }
+}, 15000);
+
+window.addEventListener('load', () => {
+  document.getElementById('recordDate').value = getTodayStr();
+  updatePill();
+  const savedUser = getLocal(STORAGE_KEYS.USER);
+  if (savedUser) {
+    enterMainApp(savedUser);
+    if (navigator.onLine) {
+      setTimeout(() => triggerReconnectSync(true), 300);
+    }
+  }
+});
 
     function getTodayStr() {
       const d = new Date();
