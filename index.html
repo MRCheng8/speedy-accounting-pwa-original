@@ -101,96 +101,86 @@
     // ==========================================
     const API_URL = "https://script.google.com/macros/s/AKfycbxiUGiAe16PT4b3rQMLYUnGPdaniry9MJ69E-HEXrWHf5QMaEow9JCkizjcl37eHjSr5g/exec";
 
-    // 註冊內嵌 Service Worker 實現 100% 斷網冷啟動快取
+    // 解除舊版 Service Worker 快取，確保每次載入皆為最新介面與同步邏輯
     if ('serviceWorker' in navigator) {
-      const swCode = `
-        const CACHE_NAME = 'speedy-acc-pwa-v3';
-        self.addEventListener('install', e => {
-          self.skipWaiting();
-          e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(['./'])));
-        });
-        self.addEventListener('activate', e => e.waitUntil(clients.claim()));
-        self.addEventListener('fetch', e => {
-          if (e.request.method !== 'GET') return;
-          e.respondWith(
-            caches.match(e.request).then(cached => {
-              const networked = fetch(e.request).then(res => {
-                const copy = res.clone();
-                caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
-                return res;
-              }).catch(() => cached);
-              return cached || networked;
-            })
-          );
-        });
-      `;
-      const swBlob = new Blob([swCode], { type: 'application/javascript' });
-      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(reg => reg.unregister());
+      });
     }
 
-    // 狀態與本機儲存鍵值
     const STORAGE_KEYS = {
       USER: 'pwa_acc_user',
       QUEUE: 'pwa_acc_offline_queue',
       SNAPSHOT: 'pwa_acc_cloud_snapshot'
     };
 
-let isSyncing = false;
+    let isSyncing = false;
+    let syncRetryCount = 0;
 
-function triggerReconnectSync(forceSnapshot = false) {
-  updatePill();
-  const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-  if (!API_URL) return;
+    function triggerReconnectSync(forceSnapshot = false) {
+      updatePill();
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      if (!API_URL) return;
 
-  if (navigator.onLine && (queue.length > 0 || forceSnapshot)) {
-    syncQueue();
-  }
-}
-
-window.addEventListener('online', () => {
-  setTimeout(() => triggerReconnectSync(true), 400);
-});
-
-window.addEventListener('offline', () => {
-  updatePill();
-});
-
-window.addEventListener('pageshow', () => {
-  triggerReconnectSync(false);
-});
-
-window.addEventListener('focus', () => {
-  triggerReconnectSync(false);
-});
-
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
-    triggerReconnectSync(false);
-  }
-});
-
-setInterval(() => {
-  const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-  if (navigator.onLine && queue.length > 0 && !isSyncing) {
-    syncQueue();
-  }
-}, 15000);
-
-window.addEventListener('load', () => {
-  document.getElementById('recordDate').value = getTodayStr();
-  updatePill();
-  const savedUser = getLocal(STORAGE_KEYS.USER);
-  if (savedUser) {
-    enterMainApp(savedUser);
-    if (navigator.onLine) {
-      setTimeout(() => triggerReconnectSync(true), 300);
+      if (navigator.onLine && (queue.length > 0 || forceSnapshot) && !isSyncing) {
+        syncQueue();
+      }
     }
-  }
-});
+
+    window.addEventListener('online', () => {
+      syncRetryCount = 0;
+      setTimeout(() => triggerReconnectSync(true), 400);
+    });
+
+    window.addEventListener('offline', () => {
+      updatePill();
+    });
+
+    window.addEventListener('pageshow', () => {
+      triggerReconnectSync(false);
+    });
+
+    window.addEventListener('focus', () => {
+      triggerReconnectSync(false);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        triggerReconnectSync(false);
+      }
+    });
+
+    // 每 15 秒檢查一次是否有待同步離線資料
+    setInterval(() => {
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      if (navigator.onLine && queue.length > 0 && !isSyncing) {
+        syncQueue();
+      }
+    }, 15000);
+
+    window.addEventListener('load', () => {
+      document.getElementById('recordDate').value = getTodayStr();
+      updatePill();
+      const savedUser = getLocal(STORAGE_KEYS.USER);
+      if (savedUser) {
+        enterMainApp(savedUser);
+        if (navigator.onLine) {
+          setTimeout(() => triggerReconnectSync(true), 300);
+        }
+      }
+    });
 
     function getTodayStr() {
       const d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function getNowTimestampStr() {
+      const d = new Date();
+      return getTodayStr() + ' ' +
+        String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0') + ':' +
+        String(d.getSeconds()).padStart(2, '0');
     }
 
     function getLocal(key, fallback = null) {
@@ -237,7 +227,7 @@ window.addEventListener('load', () => {
       const pin = document.getElementById('loginPin').value.trim();
       const st = document.getElementById('loginStatus');
       if (!name || !pin) return alert('請輸入成員名稱與密碼！');
-      if (!navigator.onLine) return alert('首次登入需連線驗證帳號，驗證後即可永久離線使用！');
+      if (!navigator.onLine) return alert('首次登入需連線驗證帳號，驗證後即可離線使用！');
 
       document.getElementById('loginBtn').disabled = true;
       st.style.display = 'block';
@@ -296,13 +286,17 @@ window.addEventListener('load', () => {
       if (!item) return alert('⚠️ 請輸入項目名稱！');
       if (isNaN(amount) || amount <= 0) return alert('⚠️ 金額必須大於 0！');
 
+      const nowTime = getNowTimestampStr().slice(11);
       const recordObj = {
         id: 'OFF_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-        date, type, item, amount,
+        date: date + ' ' + nowTime,
+        createdAt: date + ' ' + nowTime,
+        type,
+        item,
+        amount,
         user: user ? user.name : '未指定'
       };
 
-      // 無論有無網路，一律先寫入本機佇列（樂觀 UI 更新，0 毫秒極速回饋）
       const queue = getLocal(STORAGE_KEYS.QUEUE, []);
       queue.push(recordObj);
       setLocal(STORAGE_KEYS.QUEUE, queue);
@@ -328,13 +322,19 @@ window.addEventListener('load', () => {
     async function syncQueue() {
       if (!navigator.onLine || isSyncing) return;
       const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      const user = getLocal(STORAGE_KEYS.USER, {});
       isSyncing = true;
 
       try {
         if (queue.length > 0) {
           updatePill(`⚡ 正在同步 ${queue.length} 筆離線帳目...`, 'rgba(46,125,50,0.94)');
-          const res = await callGasApi({ action: 'sync_records', records: queue });
+          const res = await callGasApi({
+            action: 'sync_records',
+            userName: user ? user.name : '',
+            records: queue
+          });
           if (res.status === 'success') {
+            syncRetryCount = 0;
             setLocal(STORAGE_KEYS.QUEUE, []);
             if (res.records) setLocal(STORAGE_KEYS.SNAPSHOT, res.records);
             renderDashboard();
@@ -342,22 +342,34 @@ window.addEventListener('load', () => {
             setTimeout(() => updatePill(), 3000);
           }
         } else {
-          // 佇列為空時，順便從雲端拉取最新快照（確保手機與電腦同步對齊）
-          const snapRes = await callGasApi({ action: 'fetch_snapshot' });
+          const snapRes = await callGasApi({
+            action: 'fetch_snapshot',
+            userName: user ? user.name : ''
+          });
           if (snapRes.status === 'success' && snapRes.records) {
             setLocal(STORAGE_KEYS.SNAPSHOT, snapRes.records);
             renderDashboard();
           }
+          syncRetryCount = 0;
           updatePill();
         }
       } catch (e) {
         updatePill();
+        if (navigator.onLine && syncRetryCount < 3) {
+          syncRetryCount++;
+          setTimeout(() => {
+            isSyncing = false;
+            syncQueue();
+          }, 3000);
+          return;
+        }
       }
       isSyncing = false;
     }
 
     function manualSync() {
       if (!navigator.onLine) return alert('目前處於離線狀態，恢復網路後將自動同步！');
+      syncRetryCount = 0;
       syncQueue();
     }
 
@@ -367,13 +379,11 @@ window.addEventListener('load', () => {
       const pendingQueue = getLocal(STORAGE_KEYS.QUEUE, []);
       const currentMonth = getTodayStr().slice(0, 7);
 
-      // 合併「尚未上傳的本機離線帳目」+「雲端最新快照」
       const allRecords = [
         ...pendingQueue.slice().reverse().map(r => ({ ...r, isPending: true })),
         ...cloudRecords
       ];
 
-      // 計算本月支出進度
       let monthExpense = 0;
       allRecords.forEach(r => {
         if (r.type === '支出' && String(r.date).startsWith(currentMonth)) {
@@ -388,7 +398,6 @@ window.addEventListener('load', () => {
       bar.style.width = pct + '%';
       bar.style.background = pct >= 90 ? '#dc2626' : '#1e3a5f';
 
-      // 渲染明細清單
       const listEl = document.getElementById('recordList');
       if (allRecords.length === 0) {
         listEl.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:13px;">尚無記帳紀錄</p>';
