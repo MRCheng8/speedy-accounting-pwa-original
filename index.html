@@ -1,833 +1,831 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1e3a5f">
-<title>極速雲端記帳 PWA</title>
-<style>
-* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
-body { margin: 0; padding: 16px; background: #f4f6f9; display: flex; justify-content: center; min-height: 100vh; color: #1e293b; }
-.app-card { width: 100%; max-width: 460px; background: #fff; border-radius: 20px; padding: 22px; box-shadow: 0 8px 24px rgba(0,0,0,0.06); align-self: flex-start; margin-top: 12px; }
-.pill { display: none; position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(230, 81, 0, 0.94); color: #fff; padding: 5px 14px; border-radius: 20px; font-size: 11px; font-weight: bold; white-space: nowrap; z-index: 99999; box-shadow: 0 3px 10px rgba(0,0,0,0.2); pointer-events: none; }
-.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.header h2 { margin: 0; font-size: 18px; color: #1e3a5f; }
-.link-btn { background: none; border: none; color: #64748b; text-decoration: underline; font-size: 13px; cursor: pointer; }
-.tabs { display: flex; background: #f1f5f9; border-radius: 12px; padding: 4px; margin-bottom: 18px; }
-.tab { flex: 1; text-align: center; padding: 9px 0; font-size: 14px; font-weight: bold; color: #64748b; border-radius: 9px; cursor: pointer; }
-.tab.active { background: #fff; color: #1e3a5f; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-label { display: block; font-size: 13px; font-weight: bold; color: #334155; margin-bottom: 6px; }
-input, select { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; margin-bottom: 12px; background: #fff; }
-.btn-primary { width: 100%; padding: 13px; background: #1e3a5f; color: #fff; border: none; border-radius: 12px; font-size: 15px; font-weight: bold; cursor: pointer; }
-.btn-primary:disabled { opacity: 0.6; }
-.btn-green { width: 100%; padding: 12px; background: #4f8a5b; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; }
-.btn-navy { width: 100%; padding: 12px; background: #2c4c6b; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; }
-.btn-csv { width: 100%; padding: 11px; background: #2b4c6f; color: #fff; border: none; border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; margin-bottom: 14px; }
-.status-msg { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; white-space: pre-line; }
-.date-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.date-row input { margin-bottom: 0; flex: 1; }
-.btn-query { padding: 11px 16px; background: #3f7c54; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; white-space: nowrap; }
-.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-.summary-card { background: #f8fafc; border-radius: 12px; padding: 10px 6px; text-align: center; border: 1px solid #e2e8f0; }
-.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
-.summary-val { font-size: 14px; font-weight: bold; }
-.record-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #f1f5f9; gap: 8px; }
-.record-title { font-weight: bold; color: #1e293b; font-size: 14px; }
-.record-cat { font-size: 12px; color: #64748b; font-weight: normal; }
-.user-chip { display: inline-block; background: #e2e8f0; color: #334155; font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
-.record-meta { font-size: 12px; color: #64748b; margin-top: 3px; }
-.record-right { display: flex; align-items: center; gap: 6px; }
-.record-amt { font-weight: bold; font-size: 14px; text-align: right; white-space: nowrap; }
-.icon-btn { border: none; border-radius: 8px; padding: 7px 9px; cursor: pointer; font-size: 13px; }
-.edit-btn { background: #e0f2fe; color: #0369a1; }
-.del-btn { background: #fee2e2; color: #dc2626; }
-.badge-pending { background: #fff3e0; color: #e65100; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: bold; margin-left: 4px; }
-.setting-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
-.setting-title { font-size: 15px; font-weight: bold; color: #1e293b; margin-bottom: 10px; }
-.setting-hint { font-size: 12px; color: #64748b; margin-top: -4px; margin-bottom: 12px; line-height: 1.5; }
-.modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 100000; justify-content: center; align-items: center; padding: 16px; }
-.modal-card { background: #fff; width: 100%; max-width: 380px; border-radius: 16px; padding: 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.2); }
-.modal-actions { display: flex; gap: 10px; margin-top: 8px; }
-.btn-secondary { flex: 1; padding: 11px; background: #e2e8f0; color: #334155; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1e3a5f">
+  <title>極速雲端記帳 PWA</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    body { margin: 0; padding: 16px; background: #fbf9f6; display: flex; justify-content: center; min-height: 100vh; color: #1e293b; }
+    .app-card { width: 100%; max-width: 460px; background: #fff; border-radius: 20px; padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.06); align-self: flex-start; margin-top: 16px; }
+    .pill { display: none; position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(230, 81, 0, 0.94); color: #fff; padding: 5px 14px; border-radius: 20px; font-size: 11px; font-weight: bold; white-space: nowrap; z-index: 99999; box-shadow: 0 3px 10px rgba(0,0,0,0.2); pointer-events: none; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .header h2 { margin: 0; font-size: 18px; color: #1e3a5f; }
+    .link-btn { background: none; border: none; color: #64748b; text-decoration: underline; font-size: 13px; cursor: pointer; }
+    .tabs { display: flex; background: #f1f5f9; border-radius: 12px; padding: 4px; margin-bottom: 18px; }
+    .tab { flex: 1; text-align: center; padding: 9px 0; font-size: 14px; font-weight: bold; color: #64748b; border-radius: 9px; cursor: pointer; }
+    .tab.active { background: #fff; color: #1e3a5f; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    label { display: block; font-size: 13px; font-weight: bold; color: #334155; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; margin-bottom: 14px; background: #fff; }
+    .captcha-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .captcha-box { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; font-size: 16px; font-weight: 800; color: #1e293b; cursor: pointer; user-select: none; white-space: nowrap; }
+    .captcha-row input { margin-bottom: 0; flex: 1; }
+    .remember-row { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; font-size: 14px; font-weight: 600; color: #1e293b; cursor: pointer; }
+    .remember-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: #1d4ed8; cursor: pointer; }
+    .btn-primary { width: 100%; padding: 14px; background: #234361; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .btn-primary:disabled { opacity: 0.6; }
+    .btn-green { width: 100%; padding: 12px; background: #4f8a5b; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-navy { width: 100%; padding: 12px; background: #2c4c6b; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-csv { width: 100%; padding: 11px; background: #2b4c6f; color: #fff; border: none; border-radius: 10px; font-size: 13px; font-weight: bold; cursor: pointer; margin-bottom: 14px; }
+    .status-msg { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; white-space: pre-line; }
+    .date-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .date-row input { margin-bottom: 0; flex: 1; }
+    .btn-query { padding: 11px 16px; background: #3f7c54; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .summary-card { background: #f8fafc; border-radius: 12px; padding: 10px 6px; text-align: center; border: 1px solid #e2e8f0; }
+    .summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .summary-val { font-size: 14px; font-weight: bold; }
+    .record-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #f1f5f9; gap: 8px; }
+    .record-title { font-weight: bold; color: #1e293b; font-size: 14px; }
+    .record-cat { font-size: 12px; color: #64748b; font-weight: normal; }
+    .user-chip { display: inline-block; background: #e2e8f0; color: #334155; font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
+    .record-meta { font-size: 12px; color: #64748b; margin-top: 3px; }
+    .record-right { display: flex; align-items: center; gap: 6px; }
+    .record-amt { font-weight: bold; font-size: 14px; text-align: right; white-space: nowrap; }
+    .icon-btn { border: none; border-radius: 8px; padding: 7px 9px; cursor: pointer; font-size: 13px; }
+    .edit-btn { background: #e0f2fe; color: #0369a1; }
+    .del-btn { background: #fee2e2; color: #dc2626; }
+    .badge-pending { background: #fff3e0; color: #e65100; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: bold; margin-left: 4px; }
+    .setting-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    .setting-title { font-size: 15px; font-weight: bold; color: #1e293b; margin-bottom: 10px; }
+    .setting-hint { font-size: 12px; color: #64748b; margin-top: -4px; margin-bottom: 12px; line-height: 1.5; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 100000; justify-content: center; align-items: center; padding: 16px; }
+    .modal-card { background: #fff; width: 100%; max-width: 380px; border-radius: 16px; padding: 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.2); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+    .btn-secondary { flex: 1; padding: 11px; background: #e2e8f0; color: #334155; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+  </style>
 </head>
 <body>
 
-<div id="syncPill" class="pill">📡 離線暫存模式（連線後自動同步）</div>
+  <div id="syncPill" class="pill">📡 離線暫存模式（連線後自動同步）</div>
 
-<!-- 登入視圖 -->
-<div id="loginView" class="app-card">
-<h2 style="margin-top:0; color:#1e3a5f; text-align:center;">🔐 極速離線雲端記帳</h2>
-<p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">支援完全飛航模式秒開・完整功能與多端同步</p>
-<label>成員名稱 / 帳號</label>
-<input type="text" id="loginName" placeholder="請輸入成員名稱或帳號">
-<label>個人專屬密碼 (PIN)</label>
-<input type="password" id="loginPin" placeholder="請輸入密碼">
-<button class="btn-primary" id="loginBtn" onclick="handleLogin()">登入並載入離線快取</button>
-<div id="loginStatus" class="status-msg"></div>
-</div>
+  <!-- 登入視圖 -->
+  <div id="loginView" class="app-card">
+    <h2 style="margin-top:0; color:#1e3a5f; text-align:center;">🔐 會員登入</h2>
+    <label>會員帳號</label>
+    <input type="text" id="loginName" placeholder="請輸入帳號">
+    <label>密碼</label>
+    <input type="password" id="loginPin" placeholder="請輸入密碼">
 
-<!-- 主操作視圖 -->
-<div id="mainView" class="app-card" style="display:none;">
-<div class="header">
-  <h2>👋 <span id="userNameDisplay"></span></h2>
-  <div>
-    <button class="link-btn" style="margin-right:8px;" onclick="manualSync()">🔄 同步</button>
-    <button class="link-btn" onclick="handleLogout()">登出</button>
-  </div>
-</div>
-
-<div class="tabs">
-  <div class="tab active" id="tabRecord" onclick="switchTab('record')">⚡ 記帳</div>
-  <div class="tab" id="tabQuery" onclick="switchTab('query')">📋 查帳</div>
-  <div class="tab" id="tabSettings" onclick="switchTab('settings')">⚙️ 設定</div>
-</div>
-
-<!-- 1. 記帳分頁 -->
-<div id="panelRecord">
-  <label>記帳日期</label>
-  <input type="date" id="recordDate">
-  <label>收支類型</label>
-  <select id="recordType">
-    <option value="支出">支出</option>
-    <option value="收入">收入</option>
-  </select>
-  <label>項目名稱</label>
-  <input type="text" id="recordItem" placeholder="例：牛肉麵、加油、股票、獎金">
-  <label>金額</label>
-  <input type="number" id="recordAmount" inputmode="numeric" placeholder="金額（數字）">
-  <button class="btn-primary" id="saveBtn" onclick="saveRecord()">送出記帳</button>
-  <div id="saveStatus" class="status-msg"></div>
-</div>
-
-<!-- 2. 查帳分頁 -->
-<div id="panelQuery" style="display:none;">
-  <label>檢視對象</label>
-  <select id="viewTargetSelect" onchange="renderQueryView()">
-    <option value="SELF">👤 只看自己</option>
-  </select>
-
-  <label>時間區間</label>
-  <div class="date-row">
-    <input type="date" id="startDateInput">
-    <span>至</span>
-    <input type="date" id="endDateInput">
-    <button class="btn-query" onclick="renderQueryView()">查詢</button>
-  </div>
-
-  <div class="summary-grid">
-    <div class="summary-card">
-      <div class="summary-label">收入</div>
-      <div class="summary-val" id="sumIncome" style="color:#16a34a;">+$0</div>
+    <label>防機器人驗證（點題目可更換）</label>
+    <div class="captcha-row">
+      <div id="captchaQuestion" class="captcha-box" title="點擊更換題目" onclick="generateCaptcha()">4 + 9 =</div>
+      <input type="number" id="captchaAnswer" inputmode="numeric" placeholder="答案">
     </div>
-    <div class="summary-card">
-      <div class="summary-label">支出</div>
-      <div class="summary-val" id="sumExpense" style="color:#dc2626;">-$0</div>
+
+    <label class="remember-row">
+      <input type="checkbox" id="rememberDevice" checked>
+      <span>記住這台裝置</span>
+    </label>
+
+    <button class="btn-primary" id="loginBtn" onclick="handleLogin()">登入系統</button>
+    <div id="loginStatus" class="status-msg"></div>
+  </div>
+
+  <!-- 主操作視圖 -->
+  <div id="mainView" class="app-card" style="display:none;">
+    <div class="header">
+      <h2>👋 <span id="userNameDisplay"></span></h2>
+      <div>
+        <button class="link-btn" style="margin-right:8px;" onclick="manualSync()">🔄 同步</button>
+        <button class="link-btn" onclick="handleLogout()">登出</button>
+      </div>
     </div>
-    <div class="summary-card">
-      <div class="summary-label">結餘</div>
-      <div class="summary-val" id="sumBalance" style="color:#1e3a5f;">$0</div>
+
+    <div class="tabs">
+      <div class="tab active" id="tabRecord" onclick="switchTab('record')">⚡ 記帳</div>
+      <div class="tab" id="tabQuery" onclick="switchTab('query')">📋 查帳</div>
+      <div class="tab" id="tabSettings" onclick="switchTab('settings')">⚙️ 設定</div>
     </div>
-  </div>
 
-  <button class="btn-csv" onclick="exportFilteredCsv()">📥 匯出當前清單 (CSV)</button>
-  <div id="recordList"></div>
-</div>
-
-<!-- 3. 設定分頁 -->
-<div id="panelSettings" style="display:none;">
-  <div class="setting-card">
-    <div class="setting-title">🎯 每月支出預算上限</div>
-    <input type="number" id="budgetLimitInput" placeholder="請輸入每月預算上限（例：35000）">
-    <div class="setting-hint">設定預算後，系統將於記帳、查帳與超支時即時提醒。填 0 則不啟用。</div>
-    <button class="btn-green" onclick="saveBudgetSetting()">儲存預算設定</button>
-  </div>
-
-  <div class="setting-card">
-    <div class="setting-title">🗓️ 專屬週報固定寄送日</div>
-    <select id="reportDaySelect">
-      <option value="1">每週一（早晨自動寄送）</option>
-      <option value="2">每週二（早晨自動寄送）</option>
-      <option value="3">每週三（早晨自動寄送）</option>
-      <option value="4">每週四（早晨自動寄送）</option>
-      <option value="5">每週五（早晨自動寄送）</option>
-      <option value="6">每週六（早晨自動寄送）</option>
-      <option value="7">每週日（早晨自動寄送）</option>
-    </select>
-    <div class="setting-hint">📌 冷卻規則：設定儲存後將鎖定 7 天無法更改，以防報表重疊或遺漏流水。</div>
-    <button class="btn-navy" onclick="saveReportDaySetting()">儲存週報寄送日</button>
-  </div>
-
-  <div id="settingsStatus" class="status-msg"></div>
-</div>
-</div>
-
-<!-- 單筆修改視窗 -->
-<div id="editModal" class="modal-backdrop">
-<div class="modal-card">
-  <h3 style="margin-top:0; color:#1e3a5f;">✏️ 修改記帳紀錄</h3>
-  <input type="hidden" id="editRawTime">
-  <label>日期</label>
-  <input type="date" id="editDate">
-  <label>收支類型</label>
-  <select id="editType">
-    <option value="支出">支出</option>
-    <option value="收入">收入</option>
-  </select>
-  <label>項目名稱</label>
-  <input type="text" id="editItem">
-  <label>金額</label>
-  <input type="number" id="editAmount" inputmode="numeric">
-  <div class="modal-actions">
-    <button class="btn-secondary" onclick="closeEditModal()">取消</button>
-    <button class="btn-primary" style="flex:1;" onclick="submitEditRecord()">儲存變更</button>
-  </div>
-</div>
-</div>
-
-<script>
-const API_URL = "https://script.google.com/macros/s/AKfycbxiUGiAe16PT4b3rQMLYUnGPdaniry9MJ69E-HEXrWHf5QMaEow9JCkizjcl37eHjSr5g/exec";
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(regs => {
-    regs.forEach(reg => reg.unregister());
-  });
-}
-
-const STORAGE_KEYS = {
-  USER: 'pwa_acc_user',
-  QUEUE: 'pwa_acc_offline_queue',
-  SNAPSHOT: 'pwa_acc_cloud_snapshot',
-  ALLOWED_MEMBERS: 'pwa_acc_allowed_members',
-  REPORT_DAY: 'pwa_acc_report_day'
-};
-
-let isSyncing = false;
-let syncRetryCount = 0;
-
-function triggerReconnectSync(forceSnapshot = false) {
-  updatePill();
-  const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-  if (!API_URL) return;
-  if (navigator.onLine && (queue.length > 0 || forceSnapshot) && !isSyncing) {
-    syncQueue();
-  }
-}
-
-window.addEventListener('online', () => {
-  syncRetryCount = 0;
-  setTimeout(() => triggerReconnectSync(true), 400);
-});
-window.addEventListener('offline', updatePill);
-window.addEventListener('pageshow', () => triggerReconnectSync(false));
-window.addEventListener('focus', () => triggerReconnectSync(false));
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') triggerReconnectSync(false);
-});
-
-setInterval(() => {
-  const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-  if (navigator.onLine && queue.length > 0 && !isSyncing) {
-    syncQueue();
-  }
-}, 15000);
-
-window.addEventListener('load', () => {
-  const today = getTodayStr();
-  const monthFirst = today.slice(0, 7) + '-01';
-  document.getElementById('recordDate').value = today;
-  document.getElementById('startDateInput').value = monthFirst;
-  document.getElementById('endDateInput').value = today;
-
-  updatePill();
-  const savedUser = getLocal(STORAGE_KEYS.USER);
-  if (savedUser) {
-    enterMainApp(savedUser);
-    if (navigator.onLine) {
-      setTimeout(() => triggerReconnectSync(true), 300);
-    }
-  }
-});
-
-function getTodayStr() {
-  const d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
-
-function getNowTimestampStr() {
-  const d = new Date();
-  return getTodayStr() + ' ' +
-    String(d.getHours()).padStart(2, '0') + ':' +
-    String(d.getMinutes()).padStart(2, '0') + ':' +
-    String(d.getSeconds()).padStart(2, '0');
-}
-
-function getLocal(key, fallback = null) {
-  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
-}
-
-function setLocal(key, val) {
-  localStorage.setItem(key, JSON.stringify(val));
-}
-
-function updatePill(customText, bg) {
-  const pill = document.getElementById('syncPill');
-  const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-  if (customText) {
-    pill.style.display = 'block';
-    pill.style.background = bg || 'rgba(46,125,50,0.94)';
-    pill.textContent = customText;
-    return;
-  }
-  if (!navigator.onLine) {
-    pill.style.display = 'block';
-    pill.style.background = 'rgba(230,81,0,0.94)';
-    pill.textContent = `📡 離線模式（待同步：${queue.length} 筆）`;
-  } else if (queue.length > 0) {
-    pill.style.display = 'block';
-    pill.style.background = 'rgba(46,125,50,0.94)';
-    pill.textContent = `⚡ 準備同步 ${queue.length} 筆離線資料...`;
-  } else {
-    pill.style.display = 'none';
-  }
-}
-
-async function callGasApi(payload) {
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
-  return await res.json();
-}
-
-async function handleLogin() {
-  const name = document.getElementById('loginName').value.trim();
-  const pin = document.getElementById('loginPin').value.trim();
-  const st = document.getElementById('loginStatus');
-  if (!name || !pin) return alert('請輸入成員名稱與密碼！');
-  if (!navigator.onLine) return alert('首次登入需連線驗證帳號，驗證後即可離線使用！');
-
-  document.getElementById('loginBtn').disabled = true;
-  st.style.display = 'block';
-  st.style.background = '#e0f2fe';
-  st.style.color = '#0369a1';
-  st.textContent = '驗證中並下載本機離線快取...';
-
-  try {
-    const res = await callGasApi({ action: 'login_and_sync', userName: name, pin: pin });
-    if (res.status === 'success') {
-      setLocal(STORAGE_KEYS.USER, res.user);
-      setLocal(STORAGE_KEYS.SNAPSHOT, res.records || []);
-      setLocal(STORAGE_KEYS.ALLOWED_MEMBERS, res.allowedMembers || [res.user.name]);
-      if (res.reportSettings && res.reportSettings.day) {
-        setLocal(STORAGE_KEYS.REPORT_DAY, res.reportSettings.day);
-      }
-      enterMainApp(res.user);
-    } else {
-      st.style.background = '#fee2e2';
-      st.style.color = '#b91c1c';
-      st.textContent = '❌ ' + res.message;
-    }
-  } catch (e) {
-    st.style.background = '#fee2e2';
-    st.style.color = '#b91c1c';
-    st.textContent = '❌ 連線失敗，請檢查 API_URL 是否正確';
-  }
-  document.getElementById('loginBtn').disabled = false;
-}
-
-function enterMainApp(user) {
-  document.getElementById('loginView').style.display = 'none';
-  document.getElementById('mainView').style.display = 'block';
-  document.getElementById('userNameDisplay').textContent = user.name;
-  populateViewTargetSelect(user.name);
-  loadSettingsForm(user);
-  renderQueryView();
-}
-
-function populateViewTargetSelect(userName) {
-  const sel = document.getElementById('viewTargetSelect');
-  const allowed = getLocal(STORAGE_KEYS.ALLOWED_MEMBERS, [userName]);
-  let html = `<option value="SELF">👤 只看自己</option>`;
-  if (allowed && allowed.length > 1) {
-    html += `<option value="ALL">👥 全體授權成員</option>`;
-    allowed.forEach(m => {
-      if (m !== userName) {
-        html += `<option value="${m}">🙋 ${m}</option>`;
-      }
-    });
-  }
-  sel.innerHTML = html;
-}
-
-function loadSettingsForm(user) {
-  document.getElementById('budgetLimitInput').value = user.budget !== undefined ? user.budget : 20000;
-  const savedDay = getLocal(STORAGE_KEYS.REPORT_DAY, 7);
-  document.getElementById('reportDaySelect').value = String(savedDay);
-}
-
-function handleLogout() {
-  if (!confirm('確定登出嗎？（未上傳的離線暫存仍會保留）')) return;
-  localStorage.removeItem(STORAGE_KEYS.USER);
-  location.reload();
-}
-
-function switchTab(tab) {
-  document.getElementById('tabRecord').classList.toggle('active', tab === 'record');
-  document.getElementById('tabQuery').classList.toggle('active', tab === 'query');
-  document.getElementById('tabSettings').classList.toggle('active', tab === 'settings');
-  document.getElementById('panelRecord').style.display = tab === 'record' ? 'block' : 'none';
-  document.getElementById('panelQuery').style.display = tab === 'query' ? 'block' : 'none';
-  document.getElementById('panelSettings').style.display = tab === 'settings' ? 'block' : 'none';
-  if (tab === 'query') renderQueryView();
-}
-
-function saveRecord() {
-  const user = getLocal(STORAGE_KEYS.USER);
-  const date = document.getElementById('recordDate').value || getTodayStr();
-  const type = document.getElementById('recordType').value;
-  const item = document.getElementById('recordItem').value.trim();
-  const amount = Number(document.getElementById('recordAmount').value);
-  const st = document.getElementById('saveStatus');
-
-  if (!item) return alert('⚠️ 請輸入項目名稱！');
-  if (isNaN(amount) || amount <= 0) return alert('⚠️ 金額必須大於 0！');
-
-  const nowTime = getNowTimestampStr().slice(11);
-  const fullTs = date + ' ' + nowTime;
-  const recordObj = {
-    opType: 'add',
-    id: 'OFF_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-    rawTime: fullTs,
-    date: fullTs,
-    createdAt: fullTs,
-    type,
-    item,
-    amount,
-    user: user ? user.name : '未指定'
-  };
-
-  const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-  queue.push(recordObj);
-  setLocal(STORAGE_KEYS.QUEUE, queue);
-
-  document.getElementById('recordItem').value = '';
-  document.getElementById('recordAmount').value = '';
-  renderQueryView();
-
-  st.style.display = 'block';
-  if (!navigator.onLine) {
-    st.style.background = '#fff3e0';
-    st.style.color = '#e65100';
-    st.textContent = `📡 離線記帳成功（待同步：${queue.length} 筆）\n${item} $${amount}`;
-    updatePill();
-  } else {
-    st.style.background = '#dcfce7';
-    st.style.color = '#166534';
-    st.textContent = `✅ 已記錄並啟動雲端同步：${item} $${amount}`;
-    syncQueue();
-  }
-}
-
-function openEditModal(rawTimeStr) {
-  const merged = getMergedRecords();
-  const target = merged.find(r => r.rawTime === rawTimeStr);
-  if (!target) return alert('找不到該筆紀錄');
-
-  document.getElementById('editRawTime').value = target.rawTime;
-  document.getElementById('editDate').value = String(target.rawTime || target.date || getTodayStr()).slice(0, 10);
-  document.getElementById('editType').value = target.type === '收入' ? '收入' : '支出';
-  document.getElementById('editItem').value = target.item;
-  document.getElementById('editAmount').value = target.amount;
-  document.getElementById('editModal').style.display = 'flex';
-}
-
-function closeEditModal() {
-  document.getElementById('editModal').style.display = 'none';
-}
-
-async function submitEditRecord() {
-  const user = getLocal(STORAGE_KEYS.USER, { name: '' });
-  const rawTime = document.getElementById('editRawTime').value;
-  const newDate = document.getElementById('editDate').value || getTodayStr();
-  const newType = document.getElementById('editType').value;
-  const newItem = document.getElementById('editItem').value.trim();
-  const newAmount = Number(document.getElementById('editAmount').value);
-
-  if (!newItem) return alert('⚠️ 項目名稱不能留白！');
-  if (isNaN(newAmount) || newAmount <= 0) return alert('⚠️ 金額必須大於 0！');
-
-  closeEditModal();
-
-  // 先更新本機快照，確保離線或立即切換時畫面立即可見
-  const snap = getLocal(STORAGE_KEYS.SNAPSHOT, []);
-  const idx = snap.findIndex(r => r.rawTime === rawTime);
-  if (idx !== -1) {
-    const timePart = rawTime.indexOf(' ') !== -1 ? rawTime.split(' ')[1] : '00:00:00';
-    snap[idx] = {
-      ...snap[idx],
-      rawTime: newDate + ' ' + timePart,
-      date: newDate + ' ' + timePart.slice(0, 5),
-      type: newType,
-      item: newItem,
-      amount: newAmount
-    };
-    setLocal(STORAGE_KEYS.SNAPSHOT, snap);
-  }
-  renderQueryView();
-
-  if (!navigator.onLine) {
-    const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-    queue.push({
-      opType: 'update',
-      userName: user.name,
-      rawTime,
-      newDate,
-      newType,
-      newItem,
-      newAmount
-    });
-    setLocal(STORAGE_KEYS.QUEUE, queue);
-    updatePill();
-    alert('📡 目前離線，修改已暫存，連線後將自動同步！');
-    return;
-  }
-
-  try {
-    const res = await callGasApi({
-      action: 'update_transaction',
-      userName: user.name,
-      rawTime,
-      newDate,
-      newType,
-      newItem,
-      newAmount
-    });
-    if (res.status === 'success') {
-      if (res.records) setLocal(STORAGE_KEYS.SNAPSHOT, res.records);
-      renderQueryView();
-      alert(res.message || '✅ 紀錄已更新');
-    } else {
-      alert('❌ ' + res.message);
-    }
-  } catch (e) {
-    alert('❌ 更新失敗，請稍後再試');
-  }
-}
-
-async function handleDeleteRecord(rawTimeStr, itemName) {
-  if (!confirm(`確定要作廢刪除「${itemName}」嗎？`)) return;
-  const user = getLocal(STORAGE_KEYS.USER, { name: '' });
-
-  const snap = getLocal(STORAGE_KEYS.SNAPSHOT, []);
-  setLocal(STORAGE_KEYS.SNAPSHOT, snap.filter(r => r.rawTime !== rawTimeStr));
-  renderQueryView();
-
-  if (!navigator.onLine) {
-    const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-    queue.push({
-      opType: 'delete',
-      userName: user.name,
-      rawTime: rawTimeStr
-    });
-    setLocal(STORAGE_KEYS.QUEUE, queue);
-    updatePill();
-    alert('📡 目前離線，作廢已暫存，連線後將自動同步！');
-    return;
-  }
-
-  try {
-    const res = await callGasApi({
-      action: 'delete_transaction',
-      userName: user.name,
-      rawTime: rawTimeStr
-    });
-    if (res.status === 'success') {
-      if (res.records) setLocal(STORAGE_KEYS.SNAPSHOT, res.records);
-      renderQueryView();
-      alert(res.message || '✅ 紀錄已作廢刪除');
-    } else {
-      alert('❌ ' + res.message);
-    }
-  } catch (e) {
-    alert('❌ 刪除失敗，請稍後再試');
-  }
-}
-
-async function saveBudgetSetting() {
-  const user = getLocal(STORAGE_KEYS.USER, { name: '', budget: 20000 });
-  const newBudget = Math.max(0, Number(document.getElementById('budgetLimitInput').value) || 0);
-  const st = document.getElementById('settingsStatus');
-
-  user.budget = newBudget;
-  setLocal(STORAGE_KEYS.USER, user);
-
-  if (!navigator.onLine) {
-    const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-    queue.push({ opType: 'budget', userName: user.name, newBudget });
-    setLocal(STORAGE_KEYS.QUEUE, queue);
-    updatePill();
-    st.style.display = 'block';
-    st.style.background = '#fff3e0';
-    st.style.color = '#e65100';
-    st.textContent = '📡 離線狀態：預算設定已暫存，連線後自動同步';
-    return;
-  }
-
-  try {
-    const res = await callGasApi({ action: 'update_settings', userName: user.name, newBudget });
-    st.style.display = 'block';
-    st.style.background = res.status === 'success' ? '#dcfce7' : '#fee2e2';
-    st.style.color = res.status === 'success' ? '#166534' : '#b91c1c';
-    st.textContent = res.message || '✅ 每月預算上限已更新！';
-  } catch (e) {
-    alert('❌ 儲存預算失敗');
-  }
-}
-
-async function saveReportDaySetting() {
-  const user = getLocal(STORAGE_KEYS.USER, { name: '' });
-  const dayNumber = Number(document.getElementById('reportDaySelect').value);
-  const st = document.getElementById('settingsStatus');
-
-  if (!navigator.onLine) {
-    const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-    queue.push({ opType: 'report_day', userName: user.name, dayNumber });
-    setLocal(STORAGE_KEYS.QUEUE, queue);
-    updatePill();
-    st.style.display = 'block';
-    st.style.background = '#fff3e0';
-    st.style.color = '#e65100';
-    st.textContent = '📡 離線狀態：週報寄送日已暫存，連線後自動同步';
-    return;
-  }
-
-  try {
-    const res = await callGasApi({ action: 'update_settings', userName: user.name, dayNumber });
-    if (res.status === 'success') setLocal(STORAGE_KEYS.REPORT_DAY, dayNumber);
-    st.style.display = 'block';
-    st.style.background = res.status === 'success' ? '#dcfce7' : '#fef3c7';
-    st.style.color = res.status === 'success' ? '#166534' : '#92400e';
-    st.textContent = res.message || '✅ 週報寄送日已更新！';
-  } catch (e) {
-    alert('❌ 儲存週報寄送日失敗');
-  }
-}
-
-async function syncQueue() {
-  if (!navigator.onLine || isSyncing) return;
-  const queue = getLocal(STORAGE_KEYS.QUEUE, []);
-  const user = getLocal(STORAGE_KEYS.USER, {});
-  isSyncing = true;
-
-  try {
-    if (queue.length > 0) {
-      updatePill(`⚡ 正在同步 ${queue.length} 筆離線操作...`, 'rgba(46,125,50,0.94)');
-
-      const addItems = queue.filter(q => !q.opType || q.opType === 'add');
-      const otherOps = queue.filter(q => q.opType && q.opType !== 'add');
-
-      if (addItems.length > 0) {
-        const res = await callGasApi({
-          action: 'sync_records',
-          userName: user ? user.name : '',
-          records: addItems
-        });
-        if (res.status === 'success' && res.records) {
-          setLocal(STORAGE_KEYS.SNAPSHOT, res.records);
-        }
-      }
-
-      for (const op of otherOps) {
-        if (op.opType === 'update') {
-          await callGasApi({
-            action: 'update_transaction',
-            userName: op.userName || (user ? user.name : ''),
-            rawTime: op.rawTime,
-            newDate: op.newDate,
-            newType: op.newType,
-            newItem: op.newItem,
-            newAmount: op.newAmount
-          });
-        } else if (op.opType === 'delete') {
-          await callGasApi({
-            action: 'delete_transaction',
-            userName: op.userName || (user ? user.name : ''),
-            rawTime: op.rawTime
-          });
-        } else if (op.opType === 'budget') {
-          await callGasApi({
-            action: 'update_settings',
-            userName: op.userName || (user ? user.name : ''),
-            newBudget: op.newBudget
-          });
-        } else if (op.opType === 'report_day') {
-          await callGasApi({
-            action: 'update_settings',
-            userName: op.userName || (user ? user.name : ''),
-            dayNumber: op.dayNumber
-          });
-        }
-      }
-
-      setLocal(STORAGE_KEYS.QUEUE, []);
-      const snapRes = await callGasApi({
-        action: 'fetch_snapshot',
-        userName: user ? user.name : ''
-      });
-      if (snapRes.status === 'success') {
-        if (snapRes.records) setLocal(STORAGE_KEYS.SNAPSHOT, snapRes.records);
-        if (snapRes.allowedMembers) setLocal(STORAGE_KEYS.ALLOWED_MEMBERS, snapRes.allowedMembers);
-        renderQueryView();
-      }
-
-      syncRetryCount = 0;
-      updatePill('✅ 離線資料已全數同步至雲端！', 'rgba(21,101,192,0.94)');
-      setTimeout(() => updatePill(), 3000);
-    } else {
-      const snapRes = await callGasApi({
-        action: 'fetch_snapshot',
-        userName: user ? user.name : ''
-      });
-      if (snapRes.status === 'success') {
-        if (snapRes.records) setLocal(STORAGE_KEYS.SNAPSHOT, snapRes.records);
-        if (snapRes.allowedMembers) setLocal(STORAGE_KEYS.ALLOWED_MEMBERS, snapRes.allowedMembers);
-        renderQueryView();
-      }
-      syncRetryCount = 0;
-      updatePill();
-    }
-  } catch (e) {
-    updatePill();
-    if (navigator.onLine && syncRetryCount < 3) {
-      syncRetryCount++;
-      setTimeout(() => {
-        isSyncing = false;
-        syncQueue();
-      }, 3000);
-      return;
-    }
-  }
-  isSyncing = false;
-}
-
-function manualSync() {
-  if (!navigator.onLine) return alert('目前處於離線狀態，恢復網路後將自動同步！');
-  syncRetryCount = 0;
-  syncQueue();
-}
-
-function getMergedRecords() {
-  const cloudRecords = getLocal(STORAGE_KEYS.SNAPSHOT, []);
-  const pendingAdds = getLocal(STORAGE_KEYS.QUEUE, [])
-    .filter(q => !q.opType || q.opType === 'add')
-    .slice()
-    .reverse()
-    .map(r => ({ ...r, isPending: true }));
-  return [...pendingAdds, ...cloudRecords];
-}
-
-function getFilteredRecords() {
-  const user = getLocal(STORAGE_KEYS.USER, { name: '' });
-  const allowed = getLocal(STORAGE_KEYS.ALLOWED_MEMBERS, [user.name]);
-  const target = document.getElementById('viewTargetSelect').value || 'SELF';
-  const startStr = document.getElementById('startDateInput').value;
-  const endStr = document.getElementById('endDateInput').value;
-
-  return getMergedRecords().filter(r => {
-    const rUser = String(r.user || '').trim();
-    let userOk = false;
-    if (target === 'SELF') userOk = (rUser === user.name);
-    else if (target === 'ALL') userOk = (allowed.indexOf(rUser) !== -1 || rUser === user.name);
-    else userOk = (rUser === target);
-
-    if (!userOk) return false;
-
-    const rDay = String(r.rawTime || r.date || '').slice(0, 10);
-    if (startStr && rDay && rDay < startStr) return false;
-    if (endStr && rDay && rDay > endStr) return false;
-    return true;
-  });
-}
-
-function renderQueryView() {
-  const list = getFilteredRecords();
-  let income = 0;
-  let expense = 0;
-
-  list.forEach(r => {
-    const amt = Number(r.amount) || 0;
-    if (r.type === '收入') income += amt;
-    else expense += amt;
-  });
-
-  const balance = income - expense;
-  document.getElementById('sumIncome').textContent = `+$${income.toLocaleString()}`;
-  document.getElementById('sumExpense').textContent = `-$${expense.toLocaleString()}`;
-  const balEl = document.getElementById('sumBalance');
-  balEl.textContent = `${balance < 0 ? '-' : ''}$${Math.abs(balance).toLocaleString()}`;
-  balEl.style.color = balance < 0 ? '#1e3a5f' : '#16a34a';
-
-  const listEl = document.getElementById('recordList');
-  if (list.length === 0) {
-    listEl.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:13px;">此區間尚無記帳紀錄</p>';
-    return;
-  }
-
-  listEl.innerHTML = list.slice(0, 100).map(r => {
-    const isExp = r.type !== '收入';
-    const displayTime = String(r.rawTime || r.date || '').slice(0, 16);
-    const catText = r.category ? `[${r.category}]` : '';
-    const safeTime = String(r.rawTime || r.date || '').replace(/'/g, "\\'");
-    const safeItem = String(r.item || '').replace(/'/g, "\\'");
-    return `
-      <div class="record-item">
-        <div>
-          <div class="record-title">
-            ${r.item} <span class="record-cat">${catText}</span>
-            <span class="user-chip">${r.user || ''}</span>
-            ${r.isPending ? '<span class="badge-pending">待同步</span>' : ''}
-          </div>
-          <div class="record-meta">${displayTime}</div>
+    <!-- 1. 記帳分頁 -->
+    <div id="panelRecord">
+      <label>記帳日期</label>
+      <input type="date" id="recordDate">
+      <label>收支類型</label>
+      <select id="recordType">
+        <option value="支出">支出</option>
+        <option value="收入">收入</option>
+      </select>
+      <label>項目名稱</label>
+      <input type="text" id="recordItem" placeholder="例：牛肉麵、加油、股票、獎金">
+      <label>金額</label>
+      <input type="number" id="recordAmount" inputmode="numeric" placeholder="金額（數字）">
+      <button class="btn-primary" id="saveBtn" onclick="saveRecord()">送出記帳</button>
+      <div id="saveStatus" class="status-msg"></div>
+    </div>
+
+    <!-- 2. 查帳分頁 -->
+    <div id="panelQuery" style="display:none;">
+      <label>檢視對象</label>
+      <select id="viewTargetSelect" onchange="renderQueryView()">
+        <option value="SELF">👤 只看自己</option>
+      </select>
+
+      <label>時間區間</label>
+      <div class="date-row">
+        <input type="date" id="startDateInput">
+        <span>至</span>
+        <input type="date" id="endDateInput">
+        <button class="btn-query" onclick="renderQueryView()">查詢</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="summary-label">收入</div>
+          <div class="summary-val" id="sumIncome" style="color:#16a34a;">+$0</div>
         </div>
-        <div class="record-right">
-          <div class="record-amt" style="color:${isExp ? '#dc2626' : '#16a34a'};">
-            ${isExp ? '-' : '+'}$${Number(r.amount).toLocaleString()}
-          </div>
-          <button class="icon-btn edit-btn" title="修改" onclick="openEditModal('${safeTime}')">✏️</button>
-          <button class="icon-btn del-btn" title="作廢" onclick="handleDeleteRecord('${safeTime}', '${safeItem}')">🗑️</button>
+        <div class="summary-card">
+          <div class="summary-label">支出</div>
+          <div class="summary-val" id="sumExpense" style="color:#dc2626;">-$0</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">結餘</div>
+          <div class="summary-val" id="sumBalance" style="color:#1e3a5f;">$0</div>
         </div>
       </div>
-    `;
-  }).join('');
-}
 
-function exportFilteredCsv() {
-  const list = getFilteredRecords();
-  if (list.length === 0) return alert('目前清單沒有資料可匯出');
-  const rows = [['日期時間', '收支類型', '分類', '項目名稱', '金額', '記帳人']];
-  list.forEach(r => {
-    rows.push([
-      String(r.rawTime || r.date || ''),
-      r.type || '支出',
-      r.category || '',
-      r.item || '',
-      Number(r.amount) || 0,
-      r.user || ''
-    ]);
-  });
-  const csvContent = '\uFEFF' + rows.map(e => e.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `記帳明細_${getTodayStr()}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-</script>
+      <button class="btn-csv" onclick="exportFilteredCsv()">📥 匯出當前清單 (CSV)</button>
+      <div id="recordList"></div>
+    </div>
+
+    <!-- 3. 設定分頁 -->
+    <div id="panelSettings" style="display:none;">
+      <div class="setting-card">
+        <div class="setting-title">🎯 每月支出預算上限</div>
+        <input type="number" id="budgetLimitInput" placeholder="請輸入每月預算上限（例：35000）">
+        <div class="setting-hint">設定預算後，系統將於記帳、查帳與超支時即時提醒。填 0 則不啟用。</div>
+        <button class="btn-green" onclick="saveBudgetSetting()">儲存預算設定</button>
+      </div>
+
+      <div class="setting-card">
+        <div class="setting-title">🗓️ 專屬週報固定寄送日</div>
+        <select id="reportDaySelect">
+          <option value="1">每週一（早晨自動寄送）</option>
+          <option value="2">每週二（早晨自動寄送）</option>
+          <option value="3">每週三（早晨自動寄送）</option>
+          <option value="4">每週四（早晨自動寄送）</option>
+          <option value="5">每週五（早晨自動寄送）</option>
+          <option value="6">每週六（早晨自動寄送）</option>
+          <option value="7">每週日（早晨自動寄送）</option>
+        </select>
+        <div class="setting-hint">📌 冷卻規則：設定儲存後將鎖定 7 天無法更改，以防報表重疊或遺漏流水。</div>
+        <button class="btn-navy" onclick="saveReportDaySetting()">儲存週報寄送日</button>
+      </div>
+
+      <div id="settingsStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <!-- 單筆修改視窗 -->
+  <div id="editModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin-top:0; color:#1e3a5f;">✏️ 修改記帳紀錄</h3>
+      <input type="hidden" id="editRawTime">
+      <label>日期</label>
+      <input type="date" id="editDate">
+      <label>收支類型</label>
+      <select id="editType">
+        <option value="支出">支出</option>
+        <option value="收入">收入</option>
+      </select>
+      <label>項目名稱</label>
+      <input type="text" id="editItem">
+      <label>金額</label>
+      <input type="number" id="editAmount" inputmode="numeric">
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeEditModal()">取消</button>
+        <button class="btn-primary" style="flex:1;" onclick="submitEditRecord()">儲存變更</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxiUGiAe16PT4b3rQMLYUnGPdaniry9MJ69E-HEXrWHf5QMaEow9JCkizjcl37eHjSr5g/exec";
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(reg => reg.unregister());
+      });
+    }
+
+    const STORAGE_KEYS = {
+      USER: 'pwa_acc_user',
+      REMEMBERED_NAME: 'pwa_acc_remembered_name',
+      QUEUE: 'pwa_acc_offline_queue',
+      SNAPSHOT: 'pwa_acc_cloud_snapshot',
+      ALLOWED_MEMBERS: 'pwa_acc_allowed_members',
+      REPORT_DAY: 'pwa_acc_report_day'
+    };
+
+    let expectedCaptchaAnswer = 13;
+    let isSyncing = false;
+    let syncRetryCount = 0;
+
+    function generateCaptcha() {
+      const a = Math.floor(Math.random() * 9) + 1;
+      const b = Math.floor(Math.random() * 9) + 1;
+      expectedCaptchaAnswer = a + b;
+      const qEl = document.getElementById('captchaQuestion');
+      const ansEl = document.getElementById('captchaAnswer');
+      if (qEl) qEl.textContent = `${a} + ${b} =`;
+      if (ansEl) ansEl.value = '';
+    }
+
+    function triggerReconnectSync(forceSnapshot = false) {
+      updatePill();
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      if (!API_URL) return;
+      if (navigator.onLine && (queue.length > 0 || forceSnapshot) && !isSyncing) {
+        syncQueue();
+      }
+    }
+
+    window.addEventListener('online', () => {
+      syncRetryCount = 0;
+      setTimeout(() => triggerReconnectSync(true), 400);
+    });
+    window.addEventListener('offline', updatePill);
+    window.addEventListener('pageshow', () => triggerReconnectSync(false));
+    window.addEventListener('focus', () => triggerReconnectSync(false));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') triggerReconnectSync(false);
+    });
+
+    setInterval(() => {
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      if (navigator.onLine && queue.length > 0 && !isSyncing) {
+        syncQueue();
+      }
+    }, 15000);
+
+    window.addEventListener('load', () => {
+      const today = getTodayStr();
+      const monthFirst = today.slice(0, 7) + '-01';
+      document.getElementById('recordDate').value = today;
+      document.getElementById('startDateInput').value = monthFirst;
+      document.getElementById('endDateInput').value = today;
+
+      const remembered = localStorage.getItem(STORAGE_KEYS.REMEMBERED_NAME) || '';
+      if (remembered) {
+        document.getElementById('loginName').value = remembered;
+        document.getElementById('rememberDevice').checked = true;
+      }
+      generateCaptcha();
+
+      updatePill();
+      const savedUser = getLocal(STORAGE_KEYS.USER);
+      if (savedUser) {
+        enterMainApp(savedUser);
+        if (navigator.onLine) {
+          setTimeout(() => triggerReconnectSync(true), 300);
+        }
+      }
+    });
+
+    function getTodayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function getNowTimestampStr() {
+      const d = new Date();
+      return getTodayStr() + ' ' +
+        String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0') + ':' +
+        String(d.getSeconds()).padStart(2, '0');
+    }
+
+    function getLocal(key, fallback = null) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+    }
+
+    function setLocal(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    function updatePill(customText, bg) {
+      const pill = document.getElementById('syncPill');
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      if (customText) {
+        pill.style.display = 'block';
+        pill.style.background = bg || 'rgba(46,125,50,0.94)';
+        pill.textContent = customText;
+        return;
+      }
+      if (!navigator.onLine) {
+        pill.style.display = 'block';
+        pill.style.background = 'rgba(230,81,0,0.94)';
+        pill.textContent = `📡 離線模式（待同步：${queue.length} 筆）`;
+      } else if (queue.length > 0) {
+        pill.style.display = 'block';
+        pill.style.background = 'rgba(46,125,50,0.94)';
+        pill.textContent = `⚡ 準備同步 ${queue.length} 筆離線資料...`;
+      } else {
+        pill.style.display = 'none';
+      }
+    }
+
+    async function callGasApi(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function handleLogin() {
+      const name = document.getElementById('loginName').value.trim();
+      const pin = document.getElementById('loginPin').value.trim();
+      const ansVal = Number(document.getElementById('captchaAnswer').value.trim());
+      const remember = document.getElementById('rememberDevice').checked;
+      const st = document.getElementById('loginStatus');
+
+      if (!name || !pin) return alert('請輸入會員帳號與密碼！');
+      if (isNaN(ansVal) || ansVal !== expectedCaptchaAnswer) {
+        generateCaptcha();
+        return alert('⚠️ 防機器人驗證答案錯誤，已為您更換新題目！');
+      }
+      if (!navigator.onLine) return alert('首次登入需連線驗證帳號，驗證後即可離線使用！');
+
+      document.getElementById('loginBtn').disabled = true;
+      st.style.display = 'block';
+      st.style.background = '#e0f2fe';
+      st.style.color = '#0369a1';
+      st.textContent = '驗證中並下載本機離線快取...';
+
+      try {
+        const res = await callGasApi({ action: 'login_and_sync', userName: name, pin: pin });
+        if (res.status === 'success') {
+          if (remember) {
+            localStorage.setItem(STORAGE_KEYS.REMEMBERED_NAME, name);
+          } else {
+            localStorage.removeItem(STORAGE_KEYS.REMEMBERED_NAME);
+          }
+          setLocal(STORAGE_KEYS.USER, res.user);
+          setLocal(STORAGE_KEYS.SNAPSHOT, res.records || []);
+          setLocal(STORAGE_KEYS.ALLOWED_MEMBERS, res.allowedMembers || [res.user.name]);
+          if (res.reportSettings && res.reportSettings.day) {
+            setLocal(STORAGE_KEYS.REPORT_DAY, res.reportSettings.day);
+          }
+          enterMainApp(res.user);
+        } else {
+          generateCaptcha();
+          st.style.background = '#fee2e2';
+          st.style.color = '#b91c1c';
+          st.textContent = '❌ ' + res.message;
+        }
+      } catch (e) {
+        generateCaptcha();
+        st.style.background = '#fee2e2';
+        st.style.color = '#b91c1c';
+        st.textContent = '❌ 連線失敗，請檢查 API_URL 是否正確';
+      }
+      document.getElementById('loginBtn').disabled = false;
+    }
+
+    function enterMainApp(user) {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('mainView').style.display = 'block';
+      document.getElementById('userNameDisplay').textContent = user.name;
+      populateViewTargetSelect(user.name);
+      loadSettingsForm(user);
+      renderQueryView();
+    }
+
+    function populateViewTargetSelect(userName) {
+      const sel = document.getElementById('viewTargetSelect');
+      const allowed = getLocal(STORAGE_KEYS.ALLOWED_MEMBERS, [userName]);
+      let html = `<option value="SELF">👤 只看自己</option>`;
+      if (allowed && allowed.length > 1) {
+        html += `<option value="ALL">👥 全體授權成員</option>`;
+        allowed.forEach(m => {
+          if (m !== userName) {
+            html += `<option value="${m}">🙋 ${m}</option>`;
+          }
+        });
+      }
+      sel.innerHTML = html;
+    }
+
+    function loadSettingsForm(user) {
+      document.getElementById('budgetLimitInput').value = user.budget !== undefined ? user.budget : 20000;
+      const savedDay = getLocal(STORAGE_KEYS.REPORT_DAY, 7);
+      document.getElementById('reportDaySelect').value = String(savedDay);
+    }
+
+    function handleLogout() {
+      if (!confirm('確定登出嗎？（未上傳的離線暫存仍會保留）')) return;
+      localStorage.removeItem(STORAGE_KEYS.USER);
+      location.reload();
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabRecord').classList.toggle('active', tab === 'record');
+      document.getElementById('tabQuery').classList.toggle('active', tab === 'query');
+      document.getElementById('tabSettings').classList.toggle('active', tab === 'settings');
+      document.getElementById('panelRecord').style.display = tab === 'record' ? 'block' : 'none';
+      document.getElementById('panelQuery').style.display = tab === 'query' ? 'block' : 'none';
+      document.getElementById('panelSettings').style.display = tab === 'settings' ? 'block' : 'none';
+      if (tab === 'query') renderQueryView();
+    }
+
+    function saveRecord() {
+      const user = getLocal(STORAGE_KEYS.USER);
+      const date = document.getElementById('recordDate').value || getTodayStr();
+      const type = document.getElementById('recordType').value;
+      const item = document.getElementById('recordItem').value.trim();
+      const amount = Number(document.getElementById('recordAmount').value);
+      const st = document.getElementById('saveStatus');
+
+      if (!item) return alert('⚠️ 請輸入項目名稱！');
+      if (isNaN(amount) || amount <= 0) return alert('⚠️ 金額必須大於 0！');
+
+      const nowTime = getNowTimestampStr().slice(11);
+      const fullTs = date + ' ' + nowTime;
+      const recordObj = {
+        opType: 'add',
+        id: 'OFF_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        rawTime: fullTs,
+        date: fullTs,
+        createdAt: fullTs,
+        type,
+        item,
+        amount,
+        user: user ? user.name : '未指定'
+      };
+
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      queue.push(recordObj);
+      setLocal(STORAGE_KEYS.QUEUE, queue);
+
+      document.getElementById('recordItem').value = '';
+      document.getElementById('recordAmount').value = '';
+      renderQueryView();
+
+      st.style.display = 'block';
+      if (!navigator.onLine) {
+        st.style.background = '#fff3e0';
+        st.style.color = '#e65100';
+        st.textContent = `📡 離線記帳成功（待同步：${queue.length} 筆）\n${item} $${amount}`;
+        updatePill();
+      } else {
+        st.style.background = '#dcfce7';
+        st.style.color = '#166534';
+        st.textContent = `✅ 已記錄並啟動雲端同步：${item} $${amount}`;
+        syncQueue();
+      }
+    }
+
+    function openEditModal(rawTimeStr) {
+      const merged = getMergedRecords();
+      const target = merged.find(r => r.rawTime === rawTimeStr);
+      if (!target) return alert('找不到該筆紀錄');
+
+      document.getElementById('editRawTime').value = target.rawTime;
+      document.getElementById('editDate').value = String(target.rawTime || target.date || getTodayStr()).slice(0, 10);
+      document.getElementById('editType').value = target.type === '收入' ? '收入' : '支出';
+      document.getElementById('editItem').value = target.item;
+      document.getElementById('editAmount').value = target.amount;
+      document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+    }
+
+    async function submitEditRecord() {
+      const user = getLocal(STORAGE_KEYS.USER, { name: '' });
+      const rawTime = document.getElementById('editRawTime').value;
+      const newDate = document.getElementById('editDate').value || getTodayStr();
+      const newType = document.getElementById('editType').value;
+      const newItem = document.getElementById('editItem').value.trim();
+      const newAmount = Number(document.getElementById('editAmount').value);
+
+      if (!newItem) return alert('⚠️ 項目名稱不能留白！');
+      if (isNaN(newAmount) || newAmount <= 0) return alert('⚠️ 金額必須大於 0！');
+
+      closeEditModal();
+
+      const snap = getLocal(STORAGE_KEYS.SNAPSHOT, []);
+      const idx = snap.findIndex(r => r.rawTime === rawTime);
+      if (idx !== -1) {
+        const timePart = rawTime.indexOf(' ') !== -1 ? rawTime.split(' ')[1] : '00:00:00';
+        snap[idx] = {
+          ...snap[idx],
+          rawTime: newDate + ' ' + timePart,
+          date: newDate + ' ' + timePart.slice(0, 5),
+          type: newType,
+          item: newItem,
+          amount: newAmount
+        };
+        setLocal(STORAGE_KEYS.SNAPSHOT, snap);
+      }
+      renderQueryView();
+
+      if (!navigator.onLine) {
+        const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+        queue.push({ opType: 'update', userName: user.name, rawTime, newDate, newType, newItem, newAmount });
+        setLocal(STORAGE_KEYS.QUEUE, queue);
+        updatePill();
+        alert('📡 目前離線，修改已暫存，連線後將自動同步！');
+        return;
+      }
+
+      try {
+        const res = await callGasApi({ action: 'update_transaction', userName: user.name, rawTime, newDate, newType, newItem, newAmount });
+        if (res.status === 'success') {
+          if (res.records) setLocal(STORAGE_KEYS.SNAPSHOT, res.records);
+          renderQueryView();
+          alert(res.message || '✅ 紀錄已更新');
+        } else {
+          alert('❌ ' + res.message);
+        }
+      } catch (e) {
+        alert('❌ 更新失敗，請稍後再試');
+      }
+    }
+
+    async function handleDeleteRecord(rawTimeStr, itemName) {
+      if (!confirm(`確定要作廢刪除「${itemName}」嗎？`)) return;
+      const user = getLocal(STORAGE_KEYS.USER, { name: '' });
+
+      const snap = getLocal(STORAGE_KEYS.SNAPSHOT, []);
+      setLocal(STORAGE_KEYS.SNAPSHOT, snap.filter(r => r.rawTime !== rawTimeStr));
+      renderQueryView();
+
+      if (!navigator.onLine) {
+        const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+        queue.push({ opType: 'delete', userName: user.name, rawTime: rawTimeStr });
+        setLocal(STORAGE_KEYS.QUEUE, queue);
+        updatePill();
+        alert('📡 目前離線，作廢已暫存，連線後將自動同步！');
+        return;
+      }
+
+      try {
+        const res = await callGasApi({ action: 'delete_transaction', userName: user.name, rawTime: rawTimeStr });
+        if (res.status === 'success') {
+          if (res.records) setLocal(STORAGE_KEYS.SNAPSHOT, res.records);
+          renderQueryView();
+          alert(res.message || '✅ 紀錄已作廢刪除');
+        } else {
+          alert('❌ ' + res.message);
+        }
+      } catch (e) {
+        alert('❌ 刪除失敗，請稍後再試');
+      }
+    }
+
+    async function saveBudgetSetting() {
+      const user = getLocal(STORAGE_KEYS.USER, { name: '', budget: 20000 });
+      const newBudget = Math.max(0, Number(document.getElementById('budgetLimitInput').value) || 0);
+      const st = document.getElementById('settingsStatus');
+
+      user.budget = newBudget;
+      setLocal(STORAGE_KEYS.USER, user);
+
+      if (!navigator.onLine) {
+        const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+        queue.push({ opType: 'budget', userName: user.name, newBudget });
+        setLocal(STORAGE_KEYS.QUEUE, queue);
+        updatePill();
+        st.style.display = 'block';
+        st.style.background = '#fff3e0';
+        st.style.color = '#e65100';
+        st.textContent = '📡 離線狀態：預算設定已暫存，連線後自動同步';
+        return;
+      }
+
+      try {
+        const res = await callGasApi({ action: 'update_settings', userName: user.name, newBudget });
+        st.style.display = 'block';
+        st.style.background = res.status === 'success' ? '#dcfce7' : '#fee2e2';
+        st.style.color = res.status === 'success' ? '#166534' : '#b91c1c';
+        st.textContent = res.message || '✅ 每月預算上限已更新！';
+      } catch (e) {
+        alert('❌ 儲存預算失敗');
+      }
+    }
+
+    async function saveReportDaySetting() {
+      const user = getLocal(STORAGE_KEYS.USER, { name: '' });
+      const dayNumber = Number(document.getElementById('reportDaySelect').value);
+      const st = document.getElementById('settingsStatus');
+
+      if (!navigator.onLine) {
+        const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+        queue.push({ opType: 'report_day', userName: user.name, dayNumber });
+        setLocal(STORAGE_KEYS.QUEUE, queue);
+        updatePill();
+        st.style.display = 'block';
+        st.style.background = '#fff3e0';
+        st.style.color = '#e65100';
+        st.textContent = '📡 離線狀態：週報寄送日已暫存，連線後自動同步';
+        return;
+      }
+
+      try {
+        const res = await callGasApi({ action: 'update_settings', userName: user.name, dayNumber });
+        if (res.status === 'success') setLocal(STORAGE_KEYS.REPORT_DAY, dayNumber);
+        st.style.display = 'block';
+        st.style.background = res.status === 'success' ? '#dcfce7' : '#fef3c7';
+        st.style.color = res.status === 'success' ? '#166534' : '#92400e';
+        st.textContent = res.message || '✅ 週報寄送日已更新！';
+      } catch (e) {
+        alert('❌ 儲存週報寄送日失敗');
+      }
+    }
+
+    async function syncQueue() {
+      if (!navigator.onLine || isSyncing) return;
+      const queue = getLocal(STORAGE_KEYS.QUEUE, []);
+      const user = getLocal(STORAGE_KEYS.USER, {});
+      isSyncing = true;
+
+      try {
+        if (queue.length > 0) {
+          updatePill(`⚡ 正在同步 ${queue.length} 筆離線操作...`, 'rgba(46,125,50,0.94)');
+
+          const addItems = queue.filter(q => !q.opType || q.opType === 'add');
+          const otherOps = queue.filter(q => q.opType && q.opType !== 'add');
+
+          if (addItems.length > 0) {
+            const res = await callGasApi({
+              action: 'sync_records',
+              userName: user ? user.name : '',
+              records: addItems
+            });
+            if (res.status === 'success' && res.records) {
+              setLocal(STORAGE_KEYS.SNAPSHOT, res.records);
+            }
+          }
+
+          for (const op of otherOps) {
+            if (op.opType === 'update') {
+              await callGasApi({ action: 'update_transaction', userName: op.userName || (user ? user.name : ''), rawTime: op.rawTime, newDate: op.newDate, newType: op.newType, newItem: op.newItem, newAmount: op.newAmount });
+            } else if (op.opType === 'delete') {
+              await callGasApi({ action: 'delete_transaction', userName: op.userName || (user ? user.name : ''), rawTime: op.rawTime });
+            } else if (op.opType === 'budget') {
+              await callGasApi({ action: 'update_settings', userName: op.userName || (user ? user.name : ''), newBudget: op.newBudget });
+            } else if (op.opType === 'report_day') {
+              await callGasApi({ action: 'update_settings', userName: op.userName || (user ? user.name : ''), dayNumber: op.dayNumber });
+            }
+          }
+
+          setLocal(STORAGE_KEYS.QUEUE, []);
+          const snapRes = await callGasApi({ action: 'fetch_snapshot', userName: user ? user.name : '' });
+          if (snapRes.status === 'success') {
+            if (snapRes.records) setLocal(STORAGE_KEYS.SNAPSHOT, snapRes.records);
+            if (snapRes.allowedMembers) setLocal(STORAGE_KEYS.ALLOWED_MEMBERS, snapRes.allowedMembers);
+            renderQueryView();
+          }
+
+          syncRetryCount = 0;
+          updatePill('✅ 離線資料已全數同步至雲端！', 'rgba(21,101,192,0.94)');
+          setTimeout(() => updatePill(), 3000);
+        } else {
+          const snapRes = await callGasApi({ action: 'fetch_snapshot', userName: user ? user.name : '' });
+          if (snapRes.status === 'success') {
+            if (snapRes.records) setLocal(STORAGE_KEYS.SNAPSHOT, snapRes.records);
+            if (snapRes.allowedMembers) setLocal(STORAGE_KEYS.ALLOWED_MEMBERS, snapRes.allowedMembers);
+            renderQueryView();
+          }
+          syncRetryCount = 0;
+          updatePill();
+        }
+      } catch (e) {
+        updatePill();
+        if (navigator.onLine && syncRetryCount < 3) {
+          syncRetryCount++;
+          setTimeout(() => {
+            isSyncing = false;
+            syncQueue();
+          }, 3000);
+          return;
+        }
+      }
+      isSyncing = false;
+    }
+
+    function manualSync() {
+      if (!navigator.onLine) return alert('目前處於離線狀態，恢復網路後將自動同步！');
+      syncRetryCount = 0;
+      syncQueue();
+    }
+
+    function getMergedRecords() {
+      const cloudRecords = getLocal(STORAGE_KEYS.SNAPSHOT, []);
+      const pendingAdds = getLocal(STORAGE_KEYS.QUEUE, [])
+        .filter(q => !q.opType || q.opType === 'add')
+        .slice()
+        .reverse()
+        .map(r => ({ ...r, isPending: true }));
+      return [...pendingAdds, ...cloudRecords];
+    }
+
+    function getFilteredRecords() {
+      const user = getLocal(STORAGE_KEYS.USER, { name: '' });
+      const allowed = getLocal(STORAGE_KEYS.ALLOWED_MEMBERS, [user.name]);
+      const target = document.getElementById('viewTargetSelect').value || 'SELF';
+      const startStr = document.getElementById('startDateInput').value;
+      const endStr = document.getElementById('endDateInput').value;
+
+      return getMergedRecords().filter(r => {
+        const rUser = String(r.user || '').trim();
+        let userOk = false;
+        if (target === 'SELF') userOk = (rUser === user.name);
+        else if (target === 'ALL') userOk = (allowed.indexOf(rUser) !== -1 || rUser === user.name);
+        else userOk = (rUser === target);
+
+        if (!userOk) return false;
+
+        const rDay = String(r.rawTime || r.date || '').slice(0, 10);
+        if (startStr && rDay && rDay < startStr) return false;
+        if (endStr && rDay && rDay > endStr) return false;
+        return true;
+      });
+    }
+
+    function renderQueryView() {
+      const list = getFilteredRecords();
+      let income = 0;
+      let expense = 0;
+
+      list.forEach(r => {
+        const amt = Number(r.amount) || 0;
+        if (r.type === '收入') income += amt;
+        else expense += amt;
+      });
+
+      const balance = income - expense;
+      document.getElementById('sumIncome').textContent = `+$${income.toLocaleString()}`;
+      document.getElementById('sumExpense').textContent = `-$${expense.toLocaleString()}`;
+      const balEl = document.getElementById('sumBalance');
+      balEl.textContent = `${balance < 0 ? '-' : ''}$${Math.abs(balance).toLocaleString()}`;
+      balEl.style.color = balance < 0 ? '#1e3a5f' : '#16a34a';
+
+      const listEl = document.getElementById('recordList');
+      if (list.length === 0) {
+        listEl.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:13px;">此區間尚無記帳紀錄</p>';
+        return;
+      }
+
+      listEl.innerHTML = list.slice(0, 100).map(r => {
+        const isExp = r.type !== '收入';
+        const displayTime = String(r.rawTime || r.date || '').slice(0, 16);
+        const catText = r.category ? `[${r.category}]` : '';
+        const safeTime = String(r.rawTime || r.date || '').replace(/'/g, "\\'");
+        const safeItem = String(r.item || '').replace(/'/g, "\\'");
+        return `
+          <div class="record-item">
+            <div>
+              <div class="record-title">
+                ${r.item} <span class="record-cat">${catText}</span>
+                <span class="user-chip">${r.user || ''}</span>
+                ${r.isPending ? '<span class="badge-pending">待同步</span>' : ''}
+              </div>
+              <div class="record-meta">${displayTime}</div>
+            </div>
+            <div class="record-right">
+              <div class="record-amt" style="color:${isExp ? '#dc2626' : '#16a34a'};">
+                ${isExp ? '-' : '+'}$${Number(r.amount).toLocaleString()}
+              </div>
+              <button class="icon-btn edit-btn" title="修改" onclick="openEditModal('${safeTime}')">✏️</button>
+              <button class="icon-btn del-btn" title="作廢" onclick="handleDeleteRecord('${safeTime}', '${safeItem}')">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportFilteredCsv() {
+      const list = getFilteredRecords();
+      if (list.length === 0) return alert('目前清單沒有資料可匯出');
+      const rows = [['日期時間', '收支類型', '分類', '項目名稱', '金額', '記帳人']];
+      list.forEach(r => {
+        rows.push([
+          String(r.rawTime || r.date || ''),
+          r.type || '支出',
+          r.category || '',
+          r.item || '',
+          Number(r.amount) || 0,
+          r.user || ''
+        ]);
+      });
+      const csvContent = '\uFEFF' + rows.map(e => e.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `記帳明細_${getTodayStr()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
 </body>
 </html>
